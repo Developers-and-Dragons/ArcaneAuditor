@@ -1,8 +1,8 @@
 # Arcane Auditor Rules Grimoire 📜
 
-*Ancient wisdom distilled into 48 mystical validation rules*
+*Ancient wisdom distilled into 52 mystical validation rules*
 
-This grimoire provides a comprehensive overview of all **48 validation rules** wielded by the Arcane Auditor. These enchantments help reveal hidden code quality issues, style violations, and structural problems that compilers don't detect but are essential for master code wizards to identify.
+This grimoire provides a comprehensive overview of all **52 validation rules** wielded by the Arcane Auditor. These enchantments help reveal hidden code quality issues, style violations, and structural problems that compilers don't detect but are essential for master code wizards to identify.
 
 ## 📋 Table of Contents
 
@@ -42,6 +42,10 @@ This grimoire provides a comprehensive overview of all **48 validation rules** w
 - [FileNameLowerCamelCaseRule](#filenamelowercamelcaserule)
 - [FooterPodRequiredRule](#footerpodrequiredrule)
 - [GridPagingWithSortableFilterableRule](#gridpagingwithsortablefilterablerule)
+- [EndpointHiddenDependencyRule](#endpointhiddendependencyrule)
+- [PMDOnLoadWidgetReferenceRule](#pmdonloadwidgetreferencerule)
+- [GridSortableColumnContainerCellRule](#gridsortablecolumncontainercellrule)
+- [InstanceListSelectedValuesWithoutValuesRule](#instancelistselectedvalueswithoutvaluesrule)
 - [HardcodedApplicationIdRule](#Hardcodedapplicationidrule)
 - [HardcodedWidRule](#Hardcodedwidrule)
 - [MultipleStringInterpolatorsRule](#multiplestringinterpolatorsrule)
@@ -2380,6 +2384,207 @@ Combining paging with sortableAndFilterable columns forces Workday to load and p
 
 ---
 
+### EndpointHiddenDependencyRule
+
+**Severity:** 🚨ACTION
+**Description:** Detects inbound endpoint urls that depend on another endpoint only through a page script function
+**Applies to:** PMD inbound endpoints
+
+**Why This Matters:**
+
+When one inbound endpoint needs the result of another, the page orders the calls from the names that the `url` expression itself mentions. If the url only calls a function from the page `script`, and that function reads the other endpoint inside its body, the dependency is invisible: the url is built before the other endpoint has answered. The build passes and the page fails to open, with `Unknown Variable found: <endpoint>` in the debug log. Naming the endpoint in the url expression, even just to pass a value into the function, makes the dependency visible again.
+
+**What it catches:**
+
+- An inbound endpoint `url` that calls a page script function which reads another inbound endpoint inside itself
+- The same dependency reached through a second page function called by the first
+- Endpoints marked `deferred` are skipped, because they are not called while the page loads
+
+**Example violation:**
+
+```json
+{
+  "script": "<% var buildQuery = function() { return '/data?query=' + string:urlEncode('SELECT worker FROM allWorkers WHERE worker in (' + getCurrentUser.id + ')'); }; %>",
+  "endPoints": [
+    { "name": "getCurrentUser", "baseUrlType": "workday-common", "url": "/workers/me" },
+    {
+      "name": "getWorker",
+      "baseUrlType": "workday-wql",
+      "url": "<% buildQuery() %>"  // ❌ Nothing here says that getCurrentUser must answer first
+    }
+  ]
+}
+```
+
+**Fix:**
+
+```json
+{
+  "script": "<% var buildQuery = function(workerId) { return '/data?query=' + string:urlEncode('SELECT worker FROM allWorkers WHERE worker in (' + workerId + ')'); }; %>",
+  "endPoints": [
+    { "name": "getCurrentUser", "baseUrlType": "workday-common", "url": "/workers/me" },
+    {
+      "name": "getWorker",
+      "baseUrlType": "workday-wql",
+      "url": "<% buildQuery(getCurrentUser.id) %>"  // ✅ The url names getCurrentUser, so it is called first
+    }
+  ]
+}
+```
+
+**Recommendation:** Pass the value into the function from the `url` expression (`buildQuery(getCurrentUser.id)`) instead of reading the other endpoint inside the function body.
+
+---
+
+### PMDOnLoadWidgetReferenceRule
+
+**Severity:** 🚨ACTION
+**Description:** Detects page onLoad scripts that reference widgets, which do not exist yet when onLoad runs
+**Applies to:** PMD page-level onLoad
+
+**Why This Matters:**
+
+The page-level `onLoad` script runs before the widgets of the page are built. A widget id used there (`total.setValue(...)`, `n1.value`) is not defined yet. The build does not catch it: the app deploys, and the page then fails to open. The page itself only shows a generic error; the real message, `Unknown Variable found: <widgetId>`, is in the debug log.
+
+**What it catches:**
+
+- A widget id read inside the page-level `onLoad` script
+- A widget method or property set from `onLoad` (`setValue`, `setVisible`, `.visible = ...`)
+- Widget ids interpolated into a template literal inside `onLoad`
+
+**Example violation:**
+
+```json
+{
+  "onLoad": "<% total.setValue(getAmounts.data[0].amount); %>",  // ❌ 'total' does not exist yet
+  "presentation": {
+    "body": {
+      "type": "section",
+      "children": [
+        { "type": "text", "id": "total", "label": "Total" }
+      ]
+    }
+  }
+}
+```
+
+**Fix:**
+
+```json
+{
+  "onLoad": "<% pageVariables.total = getAmounts.data[0].amount; %>",  // ✅ Keep the result in a page variable
+  "presentation": {
+    "body": {
+      "type": "section",
+      "children": [
+        { "type": "text", "id": "total", "label": "Total", "value": "<% pageVariables.total %>" }  // ✅ The widget reads it
+      ]
+    }
+  }
+}
+```
+
+**Recommendation:** Work the value out in `onLoad`, store it in `pageVariables`, and let the widget read it from its own `value`. To change a widget after the page is shown, do it from a widget event such as `onChange`.
+
+---
+
+### GridSortableColumnContainerCellRule
+
+**Severity:** 🚨ACTION
+**Description:** Detects sortableAndFilterable grid columns whose cellTemplate is a section or fieldSet, which get no sort or filter menu
+**Applies to:** PMD and POD grid widgets
+
+**Why This Matters:**
+
+A grid column marked `sortableAndFilterable` gets its sort and filter menu only when the `cellTemplate` is the value widget itself (a `text`, `number`, `date` and so on). When the cell is wrapped in a `section` or `fieldSet`, usually to carry a hidden field next to the visible one, the column header shows no menu at all. Nothing warns about it: the build passes, the page opens, and the column simply cannot be sorted or filtered. The other columns of the grid are not affected.
+
+**What it catches:**
+
+- A column with `sortableAndFilterable: true` whose `cellTemplate` has type `section`
+- A column with `sortableAndFilterable: true` whose `cellTemplate` has type `fieldSet`
+
+**Example violation:**
+
+```json
+{
+  "type": "column",
+  "columnId": "workerColumn",
+  "label": "Worker",
+  "sortableAndFilterable": true,
+  "cellTemplate": {
+    "type": "section",  // ❌ A container as the cell: no sort or filter menu
+    "children": [
+      { "type": "text", "id": "workerName", "value": "<% row.worker.descriptor %>" },
+      { "type": "text", "id": "workerId", "visible": false, "value": "<% row.worker.id %>" }
+    ]
+  }
+}
+```
+
+**Fix:**
+
+```json
+{
+  "type": "column",
+  "columnId": "workerColumn",
+  "label": "Worker",
+  "sortableAndFilterable": true,
+  "cellTemplate": { "type": "text", "id": "workerName", "value": "<% row.worker.descriptor %>" }  // ✅ The value widget is the cell
+},
+{
+  "type": "column",
+  "columnId": "workerIdColumn",
+  "cellTemplate": { "type": "text", "id": "workerId", "visible": false, "value": "<% row.worker.id %>" }  // ✅ Hidden field in its own column
+}
+```
+
+**Recommendation:** Make the visible value widget the `cellTemplate` itself, and move hidden or secondary fields into a separate column that is not sortable.
+
+---
+
+### InstanceListSelectedValuesWithoutValuesRule
+
+**Severity:** 🚨ACTION
+**Description:** Detects instanceList widgets that set selectedValues with an empty values list, so the saved selection is not shown
+**Applies to:** PMD and POD instanceList widgets
+
+**Why This Matters:**
+
+An `instanceList` shows a selected instance only when it can find that instance in its `values`. `selectedValues` carries ids alone, so with `values` set to an empty list there is nothing to match and the prompt is drawn empty, although a value was saved. This usually appears on edit pages that reload a stored selection. The build passes and no error is raised; the user just sees a blank prompt and may overwrite the saved value.
+
+**What it catches:**
+
+- An `instanceList` with `selectedValues` and `"values": []`
+- An `instanceList` with `selectedValues` and `"values": "<% [] %>"`
+- Widgets that use `selectedValuesAndDescriptors` are not flagged
+
+**Example violation:**
+
+```json
+{
+  "type": "instanceList",
+  "id": "savedWorker",
+  "label": "Worker",
+  "values": [],  // ❌ Nothing to match the selection against
+  "selectedValues": "<% [getRecord.worker.id] %>"
+}
+```
+
+**Fix:**
+
+```json
+{
+  "type": "instanceList",
+  "id": "savedWorker",
+  "label": "Worker",
+  "selectedValuesAndDescriptors": "<% [{'id': getRecord.worker.id, 'descriptor': getRecord.worker.descriptor}] %>"  // ✅ Carries its own descriptor
+}
+```
+
+**Recommendation:** Use `selectedValuesAndDescriptors` with both `id` and `descriptor`, or make sure `values` contains the selected instances before `selectedValues` is applied.
+
+---
+
 ## 📊 Quick Reference
 
 | Rule Name                                      | Category  | Severity    | Default Enabled | Key Settings                                           |
@@ -2431,6 +2636,10 @@ Combining paging with sortableAndFilterable columns forces Workday to load and p
 | **NoPMDSessionVariablesRule**            | Structure | 🚨 ACTION | ✅              | —                                                     |
 | **MultipleStringInterpolatorsRule**      | Structure | ℹ️ ADVICE | ✅              | —                                                     |
 | **GridPagingWithSortableFilterableRule** | Structure | 🚨 ACTION | ✅              | —                                                     |
+| **EndpointHiddenDependencyRule** | Structure | 🚨 ACTION | ✅              | —                                                     |
+| **PMDOnLoadWidgetReferenceRule** | Structure | 🚨 ACTION | ✅              | —                                                     |
+| **GridSortableColumnContainerCellRule** | Structure | 🚨 ACTION | ✅              | —                                                     |
+| **InstanceListSelectedValuesWithoutValuesRule** | Structure | 🚨 ACTION | ✅              | —                                                     |
 
 ---
 
@@ -2475,14 +2684,14 @@ Each rule supports:
 
 ## Summary
 
-The Arcane Auditor channels mystical powers through **48 rules** across **2 categories**:
+The Arcane Auditor channels mystical powers through **52 rules** across **2 categories**:
 
 - ✅ **Script Rules** - Code quality for PMD and standalone scripts
 - ✅ **Structure Rules** - Widget configurations, endpoint validation, structural compliance, Hardcoded values, and PMD organization
 
 **Severity Distribution:**
 
-- **10 ACTION Rules**: Potentially critical issues requiring immediate attention
-- **32 ADVICE Rules**: Recommendations for code quality and best practices
+- **16 ACTION Rules**: Potentially critical issues requiring immediate attention
+- **36 ADVICE Rules**: Recommendations for code quality and best practices
 
 These rules help maintain consistent, high-quality Workday Extend applications by catching issues that compilers aren't designed to catch, but are important for maintainability, performance, and team collaboration.

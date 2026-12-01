@@ -12,7 +12,7 @@
 
 ## ✨ Overview
 
-Arcane Auditor channels ancient wisdom through **48 validation rules** to reveal subtle code quality issues invisible to compilers but obvious to master developers.
+Arcane Auditor channels ancient wisdom through **52 validation rules** to reveal subtle code quality issues invisible to compilers but obvious to master developers.
 
 It analyzes:
 
@@ -78,7 +78,7 @@ Get the latest build from [GitHub Releases](https://github.com/Developers-and-Dr
 Drag and drop your Extend app ZIP or individual files (`.pmd`, `.pod`, `.script`, `.orchestration`, `.suborchestration`, `.amd`, `.smd`).
 Results appear faster than a polymorph spell — download Excel reports as needed.
 
-**Includes:** 48 rules, configuration presets, Excel export — fully self-contained.
+**Includes:** 52 rules, configuration presets, Excel export — fully self-contained.
 
 > 💡 **Windows SmartScreen Notice**
 > Even with code signing, Windows SmartScreen may show “Windows protected your PC” until the app builds download reputation with Microsoft.
@@ -244,15 +244,15 @@ ArcaneAuditorCLI review-app myapp.zip --config my-config
 
 ## 🧠 Validation Rules
 
-Arcane Auditor enforces **48 rules** across two realms:
+Arcane Auditor enforces **52 rules** across two realms:
 
 ### 📜 Script Quality (22)
 
 Complexity limits • long-function checks • unused variables/functions • naming • magic numbers • descriptive parameters
 
-### 🗝️ Structural Integrity (26)
+### 🗝️ Structural Integrity (30)
 
-Widget IDs • endpoint failOnStatusCodes • naming conventions • file structure • security domain checks • orchestration (error handlers, security domains, branching, expression best practices)
+Widget IDs • endpoint failOnStatusCodes • naming conventions • file structure • security domain checks • pages that build but fail in the tenant • orchestration (error handlers, security domains, branching, expression best practices)
 
 > 📖 See full details: [Rule Documentation](docs/RULES.md)
 

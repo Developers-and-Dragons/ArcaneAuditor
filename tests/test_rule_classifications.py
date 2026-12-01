@@ -47,9 +47,12 @@ EXPECTED_CLASSIFICATIONS = [
     ("EndpointNameLowerCamelCaseRule", FixStrategy.HUMAN_REVIEW, Category.ENDPOINT),
     ("NoIsCollectionOnEndpointsRule", FixStrategy.HUMAN_REVIEW, Category.ENDPOINT),
     ("NoPMDSessionVariablesRule", FixStrategy.HUMAN_REVIEW, Category.ENDPOINT),
+    ("EndpointHiddenDependencyRule", FixStrategy.HUMAN_REVIEW, Category.ENDPOINT),
 
     # --- Widget rules ---
     ("GridPagingWithSortableFilterableRule", FixStrategy.HUMAN_REVIEW, Category.WIDGET),
+    ("GridSortableColumnContainerCellRule", FixStrategy.HUMAN_REVIEW, Category.WIDGET),
+    ("InstanceListSelectedValuesWithoutValuesRule", FixStrategy.HUMAN_REVIEW, Category.WIDGET),
     ("WidgetIdLowerCamelCaseRule", FixStrategy.HUMAN_REVIEW, Category.WIDGET),
     ("WidgetIdRequiredRule", FixStrategy.HUMAN_REVIEW, Category.WIDGET),
 
@@ -73,6 +76,7 @@ EXPECTED_CLASSIFICATIONS = [
     ("FileNameLowerCamelCaseRule", FixStrategy.HUMAN_REVIEW, Category.STRUCTURE),
     ("EmbeddedImagesRule", FixStrategy.HUMAN_REVIEW, Category.STRUCTURE),
     ("PMDSecurityDomainRule", FixStrategy.HUMAN_REVIEW, Category.STRUCTURE),
+    ("PMDOnLoadWidgetReferenceRule", FixStrategy.HUMAN_REVIEW, Category.STRUCTURE),
 ]
 
 
