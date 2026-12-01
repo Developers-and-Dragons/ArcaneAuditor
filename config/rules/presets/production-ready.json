@@ -279,6 +279,30 @@
       "fix_strategy_override": "human_review",
       "custom_settings": {}
     },
+    "EndpointHiddenDependencyRule": {
+      "enabled": true,
+      "severity_override": null,
+      "fix_strategy_override": "human_review",
+      "custom_settings": {}
+    },
+    "PMDOnLoadWidgetReferenceRule": {
+      "enabled": true,
+      "severity_override": null,
+      "fix_strategy_override": "human_review",
+      "custom_settings": {}
+    },
+    "GridSortableColumnContainerCellRule": {
+      "enabled": true,
+      "severity_override": null,
+      "fix_strategy_override": "human_review",
+      "custom_settings": {}
+    },
+    "InstanceListSelectedValuesWithoutValuesRule": {
+      "enabled": true,
+      "severity_override": null,
+      "fix_strategy_override": "human_review",
+      "custom_settings": {}
+    },
     "OrchestrationSecurityDomainRule": {
       "enabled": true,
       "severity_override": null,

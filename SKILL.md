@@ -115,7 +115,7 @@ ArcaneAuditorCLI review-app <path> --agent --fix-strategy actionable
 
 `fix_strategy` is the user's standing instruction to the agent, not a suggestion to re-litigate. The rule author picks a sensible default, and users can override per rule in tool config — so by the time a finding reaches the agent with `actionable`, the user has already consented to the agent applying it. Asking again defeats the purpose. If you are unsure whether a specific fix is safe, the right response is to flag the rule's classification for review, not to prompt on every individual finding.
 
-About 12 of 48 rules ship with `actionable` as the default; the rest default to `human_review`. Trust the strategy on the finding.
+About 12 of 52 rules ship with `actionable` as the default; the rest default to `human_review`. Trust the strategy on the finding.
 
 Before triaging a `human_review` finding, call `ArcaneAuditorCLI describe-rule <RuleId>` — it returns the full rule metadata including `why`, `catches`, `examples`, and `recommendation` to help the agent (or user) reason about the right response.
 

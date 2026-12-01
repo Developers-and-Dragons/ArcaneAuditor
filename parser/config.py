@@ -65,11 +65,14 @@ class RulesConfig(BaseModel):
     NoIsCollectionOnEndpointsRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects isCollection: true on inbound endpoints which can cause tenant-wide performance issues")
     OnlyMaximumEffortRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures endpoints do not use bestEffort to prevent masked API failures")
     NoPMDSessionVariablesRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects outboundVariable endpoints with variableScope: session which can cause performance degradation")
+    EndpointHiddenDependencyRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects inbound endpoint urls that depend on another endpoint only through a page script function")
     
     # Widget Structure Rules
     WidgetIdRequiredRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures all widgets have required 'id' field")
     WidgetIdLowerCamelCaseRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures widget IDs follow lowerCamelCase convention")
     GridPagingWithSortableFilterableRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects grids with paging and sortableAndFilterable columns which can cause performance issues")
+    GridSortableColumnContainerCellRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects sortableAndFilterable grid columns whose cellTemplate is a section or fieldSet, which get no sort or filter menu")
+    InstanceListSelectedValuesWithoutValuesRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects instanceList widgets that set selectedValues with an empty values list, so the saved selection is not shown")
     
     # General Structure Rules
     HardcodedWorkdayAPIRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects hardcoded *.workday.com URLs that should use apiGatewayEndpoint for regional awareness")
@@ -80,6 +83,7 @@ class RulesConfig(BaseModel):
     HardcodedApplicationIdRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects hardcoded applicationId values that should be replaced with site.applicationId")
     HardcodedWidRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects hardcoded WID values that should be configured in app attributes")
     PMDSecurityDomainRule: RuleConfig = Field(default_factory=RuleConfig, description="Validates that PMD files have a securityDomains section and that it is not empty")
+    PMDOnLoadWidgetReferenceRule: RuleConfig = Field(default_factory=RuleConfig, description="Detects page onLoad scripts that reference widgets, which do not exist yet when onLoad runs")
     OrchestrationSecurityDomainRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures Sync and Async orchestrations have at least one security domain")
     OrchestrationGlobalErrorHandlerRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures orchestrations have a global error handler (Sync, Async, BPT, Integration)")
     OrchestrationApiStepErrorHandlerRule: RuleConfig = Field(default_factory=RuleConfig, description="Ensures every API step has a local error handler (all flow types including suborchestrations)")
